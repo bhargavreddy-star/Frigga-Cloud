@@ -8,6 +8,20 @@ const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 
 dotenv.config();
 
+// Fail fast if JWT_SECRET is missing before handling auth requests
+if (!process.env.JWT_SECRET) {
+  console.error(
+    'Security configuration error: JWT_SECRET is missing. Set JWT_SECRET in server/.env.'
+  );
+  process.exit(1);
+}
+
+if (process.env.JWT_SECRET === 'replace_with_a_strong_random_jwt_secret_key') {
+  console.warn(
+    'Security warning: JWT_SECRET is still using the placeholder value from .env.example. Replace it with a strong random secret.'
+  );
+}
+
 // Connect to MongoDB Atlas
 connectDB();
 
@@ -30,7 +44,9 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
         return callback(null, true);
       }
-      return callback(new Error('Not allowed by CORS policy'));
+      const corsError = new Error('Not allowed by CORS policy');
+      corsError.statusCode = 403;
+      return callback(corsError);
     },
     credentials: true,
   })

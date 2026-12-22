@@ -58,7 +58,8 @@ const getApplications = asyncHandler(async (req, res) => {
   }
 
   if (search && search.trim()) {
-    const safeRegex = new RegExp(escapeRegex(search.trim()), 'i');
+    const safeSearch = search.trim().slice(0, 100);
+    const safeRegex = new RegExp(escapeRegex(safeSearch), 'i');
     query.$or = [{ companyName: safeRegex }, { jobRole: safeRegex }];
   }
 
@@ -105,7 +106,7 @@ const getApplicationStats = asyncHandler(async (req, res) => {
           count: { $sum: 1 },
         },
       },
-      { $sort: { '_id.year': 1, '_id.month': 1 } },
+      { $sort: { '_id.year': -1, '_id.month': -1 } },
       { $limit: 6 },
     ]),
     Application.find({ user: userId })
@@ -138,7 +139,7 @@ const getApplicationStats = asyncHandler(async (req, res) => {
   }
 
   const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const monthlyTrend = monthlyAgg.map((entry) => ({
+  const monthlyTrend = [...monthlyAgg].reverse().map((entry) => ({
     label: `${monthNames[entry._id.month - 1]} ${entry._id.year}`,
     count: entry.count,
   }));

@@ -1,47 +1,43 @@
 # TrackFlow — MERN Stack Job Application Tracker
 
-A full-stack **MERN (MongoDB, Express.js, React.js, Node.js)** web application built to help job seekers organize, track, and analyze their job applications, assessments, technical interviews, and selections in one secure SaaS-style workspace.
+## 1. Project Title & Overview
 
----
-
-## 1. Project Description
-
-TrackFlow replaces ad-hoc spreadsheets and sticky notes with a structured, responsive pipeline for managing job searches. Each user registers an isolated account protected by JWT authentication and can log job opportunities, monitor progress across hiring stages (`Applied`, `Assessment`, `Interview`, `Selected`, `Rejected`), filter and search records, and review real-time pipeline analytics on an interactive dashboard.
+**TrackFlow** is a full-stack **MERN (MongoDB, Express.js, React.js, Node.js)** web application built for the Frigga Cloud Labs technical assessment. It gives job seekers a clean, responsive SaaS workspace to log job applications, update hiring stages (`Applied`, `Assessment`, `Interview`, `Selected`, `Rejected`), track interview notes, and monitor real-time pipeline analytics.
 
 ---
 
 ## 2. Problem Statement
 
-Active job seekers frequently apply across dozens of companies, job boards, and hiring stages simultaneously. Tracking application dates, job descriptions, technical assessment deadlines, interview notes, and compensation expectations in scattered spreadsheets quickly leads to missed follow-ups, duplicated applications, and poor visibility into conversion rates across stages.
+Job seekers applying to multiple companies across job boards, referrals, and campus drives often rely on ad-hoc spreadsheets or scattered notes. As the number of applications grows, it becomes difficult to remember when an application was submitted, track pending online assessments or interviews, review job descriptions before calls, and see overall conversion progress across stages.
 
-TrackFlow solves this by providing:
-- A centralized, searchable repository of all job applications.
-- Visual pipeline metrics showing exactly how many roles are in each stage.
-- User-scoped, persistent cloud storage backed by MongoDB Atlas and RESTful APIs.
+TrackFlow addresses this with:
+- A single, user-authenticated repository for every job application.
+- Visual dashboard metrics and charts across all hiring stages and job types.
+- Fast search, filtering, sorting, and quick status updates backed by MongoDB Atlas.
 
 ---
 
-## 3. Features
+## 3. Key Features
 
-### Authentication & Security
+### Authentication & Data Isolation
 - User registration and login with `bcryptjs` password hashing.
-- Stateless JWT-based authentication (`Authorization: Bearer <token>`).
-- Protected frontend routes (`ProtectedRoute`) and backend middleware (`protect`).
-- Automatic session verification via `GET /api/auth/me` and clean logout.
-- Strict user ownership enforcement so users can only view, edit, or delete their own applications.
+- Stateless JWT authentication (`Authorization: Bearer <token>`).
+- Protected frontend routes (`ProtectedRoute`) and Express middleware (`protect`).
+- Automatic session validation via `GET /api/auth/me` and clean logout.
+- Strict per-user ownership checks ensuring users cannot read, edit, or delete another user's records.
 
 ### Dashboard & Analytics
 - Summary KPI cards for **Total**, **Applied**, **Assessment**, **Interview**, **Selected**, and **Rejected** applications.
 - **Pipeline Breakdown** bar chart and **Monthly Applications** trend visualization.
 - **Status Distribution** SVG donut chart and **Job Type** breakdown (`Full-time`, `Internship`, `Remote`).
-- **Recent Applications** table with quick detail inspection.
+- **Recent Applications** table with one-click detail modal and quick status updates.
+- One-click **Load Sample Data** option in empty states for instant demonstration.
 
 ### Job Application Management
-- Full CRUD workflow: Create, Read (list & detail modal/page), Update, and Delete (with confirmation modal).
-- Tracks Company Name, Job Role, Job Description, Location, Job Type, Application Date, Status, Salary/Package, Job Posting URL, and Personal Notes.
-- Search by company name or job role, filter by status and job type, and sort by application date or company name.
-- Meaningful empty states when no records exist or when active filters return zero matches.
-- Toast notifications, inline form validation, and loading indicators.
+- Full CRUD workflow: Create, View (detail modal & dedicated detail page), Edit, Quick Status Update, and Delete (with confirmation modal).
+- Captures Company Name, Job Role, Job Description, Location, Job Type, Application Date, Status, Salary/Package, Job Posting URL, and Personal Notes.
+- Case-insensitive search by company name or role, filtering by status and job type, and sorting by date (`newest`, `oldest`) or company name.
+- Meaningful empty states, inline validation, loading spinners, and toast notifications.
 
 ---
 
@@ -50,39 +46,37 @@ TrackFlow solves this by providing:
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React.js (Vite), JavaScript (ES6+), CSS3, React Router DOM, Axios, Lucide React |
-| **Backend** | Node.js, Express.js, Mongoose, JSON Web Token (`jsonwebtoken`), `bcryptjs`, `express-validator`, `cors`, `dotenv` |
+| **Backend** | Node.js, Express.js, Mongoose, `jsonwebtoken`, `bcryptjs`, `express-validator`, `cors`, `dotenv` |
 | **Database** | MongoDB Atlas |
-| **API & Manual Testing** | Postman (`postman/Job_Application_Tracker.postman_collection.json`), Browser workflow testing |
+| **Testing & API Tools** | Postman (`postman/Job_Application_Tracker.postman_collection.json`), Manual browser testing |
 
 ---
 
-## 5. Architecture Explanation
+## 5. Application Architecture
 
-The project uses a decoupled client-server architecture:
+TrackFlow uses a decoupled client-server REST architecture:
 
 1. **Backend (`server/`)**:
-   - Exposes RESTful JSON endpoints under `/api/auth` and `/api/applications`.
-   - `config/db.js` connects Mongoose to MongoDB Atlas using `MONGO_URI`.
-   - `models/User.js` hashes passwords on save via a Mongoose pre-save hook and exposes `matchPassword()`.
-   - `models/Application.js` links every application to a `User` via `ObjectId` reference and defines compound indexes (`{ user: 1, applicationDate: -1 }`, `{ user: 1, status: 1 }`, `{ user: 1, jobType: 1 }`).
-   - `middleware/authMiddleware.js` verifies JWTs and attaches `req.user`.
-   - `middleware/errorMiddleware.js` provides `validateRequest`, `notFound`, and centralized `errorHandler` for Mongoose `CastError`, `ValidationError`, duplicate keys (`11000`), and auth errors.
+   - `server.js` validates required startup config (`MONGO_URI`, `JWT_SECRET`), configures CORS and JSON parsing, mounts `/api/auth` and `/api/applications`, and attaches centralized `notFound` and `errorHandler` middleware.
+   - `config/db.js` establishes the Mongoose connection to MongoDB Atlas with explicit diagnostic handling if credentials are missing or invalid.
+   - `models/User.js` enforces email uniqueness, hashes passwords in a pre-save hook, and exposes `matchPassword()`.
+   - `models/Application.js` stores a `user` `ObjectId` reference and compound indexes (`{ user: 1, applicationDate: -1 }`, `{ user: 1, status: 1 }`, `{ user: 1, jobType: 1 }`).
+   - `middleware/authMiddleware.js` verifies Bearer JWTs and attaches `req.user`.
+   - `middleware/errorMiddleware.js` normalizes `express-validator` failures (`400`), malformed JSON (`400`), invalid ObjectIds (`400`), duplicate keys (`409`), and Mongoose validation errors (`400`).
 
 2. **Frontend (`client/`)**:
-   - Built with Vite + React 18 and React Router DOM v7.
-   - `services/api.js` configures an Axios instance pointing to `/api` (proxied to `http://localhost:5000` by Vite in development) or `VITE_API_URL`, automatically injecting Bearer tokens and handling `401` responses.
-   - `context/AuthContext.jsx` manages authentication state and token persistence.
-   - `context/ToastContext.jsx` provides global success and error notifications.
-   - Responsive SaaS layout (`Sidebar`, `Navbar`, desktop table, and mobile card layout).
+   - `services/api.js` creates an Axios instance targeting `/api` (proxied to `http://127.0.0.1:5000` by Vite in development) or `VITE_API_URL`, injects Bearer tokens, and dispatches an `auth:unauthorized` event on `401` responses.
+   - `context/AuthContext.jsx` persists session state and verifies stored tokens on mount.
+   - `context/ToastContext.jsx` displays global success/error notifications.
+   - Responsive SaaS shell (`Sidebar`, `Navbar`, desktop table, and mobile card view).
 
 ---
 
-## 6. Project Folder Structure
+## 6. Complete Project Structure
 
 ```text
-frigga cloud/
+Frigga-Cloud/
 ├── client/
-│   ├── public/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── ApplicationDetailModal.jsx
@@ -109,6 +103,7 @@ frigga cloud/
 │   │   ├── services/
 │   │   │   └── api.js
 │   │   ├── utils/
+│   │   │   ├── dateUtils.js
 │   │   │   └── sampleApplications.js
 │   │   ├── App.jsx
 │   │   ├── index.css
@@ -142,18 +137,35 @@ frigga cloud/
 │   ├── package.json
 │   └── server.js
 ├── .gitignore
-└── README.md
+├── README.md
+└── TESTING.md
 ```
 
 ---
 
 ## 7. Application Screenshots
 
-- **Login & Registration Page**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/6423a79e-c3c7-4486-9eec-c3c6d6253b3e" />   <img width="1916" height="1059" alt="image" src="https://github.com/user-attachments/assets/807d79dc-2987-42ca-a09a-1756cae73018" />`
-- - **Dashboard Overview & Charts**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/388fcc10-01b1-4037-bc4a-6574916bf50d" />`
-- **Applications List, Search & Filters**: `!<img width="1918" height="1074" alt="image" src="https://github.com/user-attachments/assets/ed97f522-3ea3-420d-819d-a4cb9a020b0b" />`
-- **Add / Edit Application Form**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/a67b3023-d485-48c0-b428-183e6f5a130b" />`
-- **Application Detail Modal & Delete Confirmation**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/fb65cb5f-eee2-41bc-8dca-cdf022196d6e" />`
+### Login & Registration Page
+
+![Login](https://github.com/user-attachments/assets/6423a79e-c3c7-4486-9eec-c3c6d6253b3e)
+
+![Registration](https://github.com/user-attachments/assets/807d79dc-2987-42ca-a09a-1756cae73018)
+
+### Dashboard Overview & Charts
+
+![Dashboard](https://github.com/user-attachments/assets/388fcc10-01b1-4037-bc4a-6574916bf50d)
+
+### Applications List, Search & Filters
+
+![Applications](https://github.com/user-attachments/assets/ed97f522-3ea3-420d-819d-a4cb9a020b0b)
+
+### Add / Edit Application Form
+
+![Application Form](https://github.com/user-attachments/assets/a67b3023-d485-48c0-b428-183e6f5a130b)
+
+### Application Detail Modal & Delete Confirmation
+
+![Application Details](https://github.com/user-attachments/assets/fb65cb5f-eee2-41bc-8dca-cdf022196d6e)
 
 ---
 
@@ -161,13 +173,13 @@ frigga cloud/
 
 ### Prerequisites
 - **Node.js** (v18+ recommended) and **npm**
-- A **MongoDB Atlas** account and cluster (or local MongoDB URI)
+- A **MongoDB Atlas** cluster (or local MongoDB instance)
 
-### Install Dependencies
-
-1. Clone or open the repository root:
+### Setup Steps
+1. Clone the repository and enter the project directory:
    ```bash
-   cd "c:\Mine\Projects\frigga cloud"
+   git clone https://github.com/bhargavreddy-star/Frigga-Cloud.git
+   cd Frigga-Cloud
    ```
 2. Install backend dependencies:
    ```bash
@@ -182,10 +194,10 @@ frigga cloud/
 
 ---
 
-## 9. Environment Variable Configuration
+## 8. Environment Configuration
 
 ### Backend (`server/.env`)
-Copy `server/.env.example` to `server/.env` and fill in your credentials:
+Create `server/.env` from `server/.env.example`:
 
 ```env
 PORT=5000
@@ -196,10 +208,10 @@ JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 ```
 
-> **Note:** Never commit `.env` files or hardcode database passwords or JWT secrets.
+> **Security Note:** Never commit `.env` files or hardcode database passwords or JWT secrets. `.gitignore` excludes all `.env` files.
 
 ### Frontend (`client/.env` — Optional)
-In development, Vite proxies `/api` requests to `http://localhost:5000`. If deploying separately or running on a different backend host, copy `client/.env.example` to `client/.env`:
+In local development, Vite proxies `/api` requests to `http://127.0.0.1:5000`. To point at a separate deployed backend URL, copy `client/.env.example` to `client/.env` and set:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
@@ -207,116 +219,119 @@ VITE_API_URL=http://localhost:5000/api
 
 ---
 
-## 10. How to Run Frontend and Backend
+## 9. Running Backend & Frontend
 
-Open two separate terminals:
+Open two separate terminals from the repository root:
 
-**Terminal 1 — Start the Backend API Server (`http://localhost:5000`)**
+**Backend Execution (`http://localhost:5000`)**
 ```bash
 cd server
 npm run dev
 ```
+*(Optional: After registering a user, you can seed sample records via CLI with `npm run seed -- your-email@example.com` or click **Load Sample Data** in the UI.)*
 
-**Terminal 2 — Start the Frontend Vite Server (`http://localhost:5173`)**
+**Frontend Execution (`http://localhost:5173`)**
 ```bash
 cd client
 npm run dev
 ```
 
-Then open `http://localhost:5173` in your browser.
+Open the local URL printed by Vite (typically `http://localhost:5173`) in your browser.
 
 ---
 
-## 11. API Endpoint Documentation
+## 10. API Documentation
 
 Base URL: `http://localhost:5000/api`
 
 ### Health Check
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Verifies API server availability |
+| `GET` | `/api/health` | Public | Returns API status and timestamp |
 
 ### Authentication
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register a new user (`name`, `email`, `password`) |
-| `POST` | `/api/auth/login` | Public | Authenticate user and receive JWT |
-| `GET` | `/api/auth/me` | Private | Fetch currently authenticated user profile |
+| `POST` | `/api/auth/register` | Public | Register a new user (`name`, `email`, `password`), returns `201` with JWT and user |
+| `POST` | `/api/auth/login` | Public | Authenticate user (`email`, `password`), returns `200` with JWT and user |
+| `GET` | `/api/auth/me` | Private | Return currently authenticated user profile |
 
 ### Job Applications (Requires `Authorization: Bearer <token>`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/applications` | Private | List user's applications (`?search=&status=&jobType=&sort=newest\|oldest\|company`) |
-| `POST` | `/api/applications` | Private | Create a new job application |
-| `GET` | `/api/applications/stats` | Private | Retrieve dashboard status counts, job type counts, monthly trend, and 5 recent applications |
-| `GET` | `/api/applications/:id` | Private | Get a single owned application by ID |
-| `PUT` | `/api/applications/:id` | Private | Update an owned application by ID |
-| `DELETE` | `/api/applications/:id` | Private | Delete an owned application by ID |
+| `GET` | `/api/applications` | Private | List logged-in user's applications (`?search=&status=&jobType=&sort=newest\|oldest\|company`) |
+| `POST` | `/api/applications` | Private | Create a new job application (`201`) |
+| `GET` | `/api/applications/stats` | Private | Return total count, status counts, job type counts, last 6 months trend, and 5 recent applications |
+| `GET` | `/api/applications/:id` | Private | Fetch a single owned application (`403` if owned by another user, `404` if missing) |
+| `PUT` | `/api/applications/:id` | Private | Update an owned application (`200`) |
+| `DELETE` | `/api/applications/:id` | Private | Delete an owned application (`200`) |
 
 ---
 
-## 12. Testing Details
+## 11. Testing Instructions
 
-Import `postman/Job_Application_Tracker.postman_collection.json` into Postman and verify all 11 core workflows:
+See [TESTING.md](TESTING.md) for the complete 15-scenario test matrix, observed startup checks, and Postman/browser verification steps.
 
-1. Register a new user (`POST /api/auth/register`) and verify duplicate email rejection (`409`).
-2. Login (`POST /api/auth/login`) and verify invalid credential handling (`401`).
-3. Access protected dashboard (`/dashboard`) and confirm unauthenticated redirects to `/login`.
-4. Add a new job application (`POST /api/applications`) and test required/URL validations (`400`).
-5. View all applications (`GET /api/applications`) and inspect individual application details (`GET /api/applications/:id`).
-6. Edit an application (`PUT /api/applications/:id`) and verify updated status/notes persist.
-7. Search by company/role, filter by status and job type, and sort by application date.
-8. Delete an application via the confirmation modal (`DELETE /api/applications/:id`).
-9. Verify dashboard KPI totals, charts, and recent applications update accurately (`GET /api/applications/stats`).
-10. Verify cross-user isolation: register a second user and confirm accessing User A's application ID returns `403 Forbidden`.
-11. Logout and confirm protected routes and API requests require re-authentication.
+---
+
+## 12. Screenshots
+
+No screenshot image files are committed to the repository yet. To include visual verification before submission, start the frontend and backend servers, capture screenshots of the following screens, save them under `docs/screenshots/`, and embed them here with repository-relative Markdown paths:
+
+| Screen | Suggested File | Description |
+| :--- | :--- | :--- |
+| Login / Register | `docs/screenshots/login.png` | Authentication screen with validation and branding panel |
+| Dashboard | `docs/screenshots/dashboard.png` | KPI cards, Pipeline Breakdown, Status Donut chart, Monthly Trend, and Recent Applications |
+| Applications List | `docs/screenshots/applications.png` | Search bar, status/type/date filters, and applications table |
+| Add / Edit Form | `docs/screenshots/add-application.png` | Job application form with validation and status selector |
+| Detail Modal | `docs/screenshots/detail-modal.png` | Application Detail modal with Quick Status Update and external link |
 
 ---
 
 ## 13. Known Limitations
 
-- **MongoDB Atlas Credentials Required**: The backend validates `MONGO_URI` on startup and will exit until valid Atlas credentials are placed in `server/.env`.
-- **Single-Page Auth Token Storage**: JWTs are stored in `localStorage` for simplicity in this assessment; production applications handling sensitive PII should consider `httpOnly` cookies and refresh token rotation.
-- **No Automated Test Suite Yet**: Verification relies on Postman API testing and manual end-to-end browser workflow testing rather than automated Jest/Supertest/Playwright suites.
-- **No File/Resume Attachments**: Application records store URLs, descriptions, and text notes rather than binary PDF resume uploads.
+- **External Database Dependency**: Requires valid MongoDB Atlas (or local MongoDB) credentials in `server/.env` before the API server will start.
+- **Browser Token Storage**: JWTs are stored in `localStorage` for demonstration simplicity; production deployments handling sensitive PII should consider `httpOnly` secure cookies and refresh-token rotation.
+- **No Automated Test Runner**: Verification uses Postman (`postman/Job_Application_Tracker.postman_collection.json`) and manual browser testing rather than an automated Jest/Supertest/Playwright suite.
+- **Text-Only Job Records**: Supports job posting URLs, descriptions, and notes without binary resume/cover-letter file uploads.
 
 ---
 
 ## 14. Code0 AI Development Experience
 
-> **Instructions:** Complete the five placeholders below with your actual interactions using the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) during your development and review workflow. Do not leave fabricated entries.
+> **Note:** Complete each of the five templates below with genuine interactions performed using the [Code0 VS Code Extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0). Do not submit placeholder text or fabricated interactions.
 
-### Activity 1: `[Insert Task Title, e.g., Backend Schema & Validation Review]`
-- **Development task:** `[Describe the specific feature, file, or bug you worked on with Code0]`
-- **Actual Code0 prompt used:** `[Paste the exact prompt you entered into Code0]`
-- **How Code0 assisted:** `[Summarize the suggestions, code snippets, or explanations Code0 generated]`
-- **Independent verification performed:** `[Describe how you tested/verified the output (e.g., Postman request, Mongoose validation check)]`
-- **Final outcome:** `[State what was accepted, modified, or rejected in the final codebase]`
+### Activity 1: Backend API development
+- **Task performed:** `[Describe the specific backend route or controller task worked on with Code0]`
+- **Actual Code0 prompt:** `[Paste the exact prompt entered into Code0]`
+- **Code0 assistance:** `[Summarize the code/guidance Code0 provided]`
+- **Independent verification:** `[Describe how you tested the endpoint in Postman or browser]`
+- **Final outcome:** `[State what was kept, adjusted, or fixed]`
 
-### Activity 2: `[Insert Task Title]`
-- **Development task:** `[Describe the specific feature, file, or bug you worked on with Code0]`
-- **Actual Code0 prompt used:** `[Paste the exact prompt you entered into Code0]`
-- **How Code0 assisted:** `[Summarize the suggestions, code snippets, or explanations Code0 generated]`
-- **Independent verification performed:** `[Describe how you tested/verified the output]`
-- **Final outcome:** `[State what was accepted, modified, or rejected in the final codebase]`
+### Activity 2: MongoDB schema development
+- **Task performed:** `[Describe the Mongoose schema, index, or model validation task worked on with Code0]`
+- **Actual Code0 prompt:** `[Paste the exact prompt entered into Code0]`
+- **Code0 assistance:** `[Summarize the schema/index suggestions Code0 provided]`
+- **Independent verification:** `[Describe how you verified indexes, validation, or MongoDB Atlas persistence]`
+- **Final outcome:** `[State what was kept, adjusted, or fixed]`
 
-### Activity 3: `[Insert Task Title]`
-- **Development task:** `[Describe the specific feature, file, or bug you worked on with Code0]`
-- **Actual Code0 prompt used:** `[Paste the exact prompt you entered into Code0]`
-- **How Code0 assisted:** `[Summarize the suggestions, code snippets, or explanations Code0 generated]`
-- **Independent verification performed:** `[Describe how you tested/verified the output]`
-- **Final outcome:** `[State what was accepted, modified, or rejected in the final codebase]`
+### Activity 3: Frontend component development
+- **Task performed:** `[Describe the React component, state, or UI task worked on with Code0]`
+- **Actual Code0 prompt:** `[Paste the exact prompt entered into Code0]`
+- **Code0 assistance:** `[Summarize the component/UI suggestions Code0 provided]`
+- **Independent verification:** `[Describe how you tested the component across desktop/mobile viewports]`
+- **Final outcome:** `[State what was kept, adjusted, or fixed]`
 
-### Activity 4: `[Insert Task Title]`
-- **Development task:** `[Describe the specific feature, file, or bug you worked on with Code0]`
-- **Actual Code0 prompt used:** `[Paste the exact prompt you entered into Code0]`
-- **How Code0 assisted:** `[Summarize the suggestions, code snippets, or explanations Code0 generated]`
-- **Independent verification performed:** `[Describe how you tested/verified the output]`
-- **Final outcome:** `[State what was accepted, modified, or rejected in the final codebase]`
+### Activity 4: Bug identification and debugging
+- **Task performed:** `[Describe the bug or runtime issue investigated with Code0]`
+- **Actual Code0 prompt:** `[Paste the exact prompt entered into Code0]`
+- **Code0 assistance:** `[Summarize the root-cause analysis or fix Code0 suggested]`
+- **Independent verification:** `[Describe how you reproduced the bug and confirmed the fix]`
+- **Final outcome:** `[State the final resolution]`
 
-### Activity 5: `[Insert Task Title]`
-- **Development task:** `[Describe the specific feature, file, or bug you worked on with Code0]`
-- **Actual Code0 prompt used:** `[Paste the exact prompt you entered into Code0]`
-- **How Code0 assisted:** `[Summarize the suggestions, code snippets, or explanations Code0 generated]`
-- **Independent verification performed:** `[Describe how you tested/verified the output]`
-- **Final outcome:** `[State what was accepted, modified, or rejected in the final codebase]`
+### Activity 5: Validation and error handling
+- **Task performed:** `[Describe the input validation, auth, or error-handling task worked on with Code0]`
+- **Actual Code0 prompt:** `[Paste the exact prompt entered into Code0]`
+- **Code0 assistance:** `[Summarize the validation/error-handling recommendations Code0 provided]`
+- **Independent verification:** `[Describe how you tested invalid inputs, 400/401/403/409 status codes, and UI error states]`
+- **Final outcome:** `[State what was kept, adjusted, or fixed]`

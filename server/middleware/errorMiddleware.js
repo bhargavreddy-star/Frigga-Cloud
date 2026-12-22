@@ -32,8 +32,17 @@ const notFound = (req, res, next) => {
  * Centralized Express error handler mapping Mongoose, JWT, and application errors to HTTP codes.
  */
 const errorHandler = (err, req, res, next) => {
-  let statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : 500;
+  let statusCode =
+    err.statusCode ||
+    err.status ||
+    (res.statusCode && res.statusCode !== 200 ? res.statusCode : 500);
   let message = err.message || 'Internal server error';
+
+  // Malformed JSON request body
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON payload in request body.';
+  }
 
   // Invalid MongoDB ObjectId
   if (err.name === 'CastError' && err.kind === 'ObjectId') {
