@@ -149,13 +149,11 @@ frigga cloud/
 
 ## 7. Application Screenshots
 
-> Replace these placeholders with actual screenshots after running the application locally.
-
-- **Login & Registration Page**: `![Login Screenshot](docs/screenshots/login.png)`
-- **Dashboard Overview & Charts**: `![Dashboard Screenshot](docs/screenshots/dashboard.png)`
-- **Applications List, Search & Filters**: `![Applications Screenshot](docs/screenshots/applications.png)`
-- **Add / Edit Application Form**: `![Add Application Screenshot](docs/screenshots/add-application.png)`
-- **Application Detail Modal & Delete Confirmation**: `![Detail Modal Screenshot](docs/screenshots/detail-modal.png)`
+- **Login & Registration Page**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/6423a79e-c3c7-4486-9eec-c3c6d6253b3e" />   <img width="1916" height="1059" alt="image" src="https://github.com/user-attachments/assets/807d79dc-2987-42ca-a09a-1756cae73018" />`
+- - **Dashboard Overview & Charts**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/388fcc10-01b1-4037-bc4a-6574916bf50d" />`
+- **Applications List, Search & Filters**: `!<img width="1918" height="1074" alt="image" src="https://github.com/user-attachments/assets/ed97f522-3ea3-420d-819d-a4cb9a020b0b" />`
+- **Add / Edit Application Form**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/a67b3023-d485-48c0-b428-183e6f5a130b" />`
+- **Application Detail Modal & Delete Confirmation**: `!<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/fb65cb5f-eee2-41bc-8dca-cdf022196d6e" />`
 
 ---
 
