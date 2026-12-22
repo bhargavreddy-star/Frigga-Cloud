@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, Save } from 'lucide-react';
+import { APPLICATION_STATUSES, JOB_TYPES } from '../utils/dateUtils';
 
-const JOB_TYPES = ['Full-time', 'Internship', 'Remote'];
-const STATUS_OPTIONS = ['Applied', 'Assessment', 'Interview', 'Selected', 'Rejected'];
+const STATUS_OPTIONS = APPLICATION_STATUSES;
 
 const toInputDate = (value) => {
   if (!value) {
@@ -123,6 +123,7 @@ const ApplicationForm = ({
             name="companyName"
             type="text"
             className="form-control"
+            maxLength={120}
             placeholder="e.g., Frigga Cloud Labs"
             value={formData.companyName}
             onChange={handleChange}
@@ -141,6 +142,7 @@ const ApplicationForm = ({
             name="jobRole"
             type="text"
             className="form-control"
+            maxLength={120}
             placeholder="e.g., Full Stack MERN Developer"
             value={formData.jobRole}
             onChange={handleChange}
@@ -214,6 +216,7 @@ const ApplicationForm = ({
             name="location"
             type="text"
             className="form-control"
+            maxLength={120}
             placeholder="e.g., Bengaluru, India / Remote"
             value={formData.location}
             onChange={handleChange}
@@ -229,6 +232,7 @@ const ApplicationForm = ({
             name="salary"
             type="text"
             className="form-control"
+            maxLength={80}
             placeholder="e.g., 12 LPA or $95,000/yr"
             value={formData.salary}
             onChange={handleChange}
@@ -244,6 +248,7 @@ const ApplicationForm = ({
             name="jobPostingUrl"
             type="url"
             className="form-control"
+            maxLength={500}
             placeholder="https://careers.company.com/role"
             value={formData.jobPostingUrl}
             onChange={handleChange}
@@ -262,6 +267,7 @@ const ApplicationForm = ({
             name="jobDescription"
             className="form-control"
             rows={4}
+            maxLength={5000}
             placeholder="Key responsibilities, required tech stack, or assessment guidelines..."
             value={formData.jobDescription}
             onChange={handleChange}
@@ -277,6 +283,7 @@ const ApplicationForm = ({
             name="notes"
             className="form-control"
             rows={3}
+            maxLength={3000}
             placeholder="Recruiter contact, interview prep topics, follow-up dates..."
             value={formData.notes}
             onChange={handleChange}

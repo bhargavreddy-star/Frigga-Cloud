@@ -16,6 +16,7 @@ import {
 import { applicationsAPI, extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { SAMPLE_APPLICATIONS } from '../utils/sampleApplications';
+import { formatDate } from '../utils/dateUtils';
 import StatusBadge from '../components/StatusBadge';
 import ApplicationDetailModal from '../components/ApplicationDetailModal';
 
@@ -26,15 +27,6 @@ const STATUS_META = [
   { key: 'Selected', label: 'Selected', color: '#059669', bg: '#ecfdf5', icon: Award },
   { key: 'Rejected', label: 'Rejected', color: '#dc2626', bg: '#fef2f2', icon: XCircle },
 ];
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
 
 const Dashboard = () => {
   const { showToast } = useToast();
@@ -69,6 +61,17 @@ const Dashboard = () => {
       showToast(extractErrorMessage(err, 'Failed to load sample data.'), 'error');
     } finally {
       setSeeding(false);
+    }
+  };
+
+  const handleQuickStatusChange = async (appId, nextStatus) => {
+    try {
+      const { data } = await applicationsAPI.update(appId, { status: nextStatus });
+      setSelectedApp(data.application);
+      showToast(`Status updated to ${nextStatus}.`);
+      await fetchStats();
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Failed to update status.'), 'error');
     }
   };
 
@@ -463,6 +466,7 @@ const Dashboard = () => {
       <ApplicationDetailModal
         application={selectedApp}
         onClose={() => setSelectedApp(null)}
+        onStatusChange={handleQuickStatusChange}
       />
     </div>
   );

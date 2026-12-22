@@ -4,12 +4,13 @@ import { Search, Plus, Briefcase, FilterX, AlertCircle, Sparkles } from 'lucide-
 import { applicationsAPI, extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import { SAMPLE_APPLICATIONS } from '../utils/sampleApplications';
+import { APPLICATION_STATUSES, JOB_TYPES } from '../utils/dateUtils';
 import ApplicationTable from '../components/ApplicationTable';
 import ApplicationDetailModal from '../components/ApplicationDetailModal';
 import ConfirmModal from '../components/ConfirmModal';
 
-const STATUS_FILTERS = ['All', 'Applied', 'Assessment', 'Interview', 'Selected', 'Rejected'];
-const JOB_TYPE_FILTERS = ['All', 'Full-time', 'Internship', 'Remote'];
+const STATUS_FILTERS = ['All', ...APPLICATION_STATUSES];
+const JOB_TYPE_FILTERS = ['All', ...JOB_TYPES];
 
 const Applications = () => {
   const { showToast } = useToast();
@@ -99,6 +100,17 @@ const Applications = () => {
       showToast(extractErrorMessage(err, 'Failed to load sample data.'), 'error');
     } finally {
       setSeeding(false);
+    }
+  };
+
+  const handleQuickStatusChange = async (appId, nextStatus) => {
+    try {
+      const { data } = await applicationsAPI.update(appId, { status: nextStatus });
+      setSelectedApp(data.application);
+      showToast(`Status updated to ${nextStatus}.`);
+      await fetchApplications();
+    } catch (err) {
+      showToast(extractErrorMessage(err, 'Failed to update status.'), 'error');
     }
   };
 
@@ -272,6 +284,7 @@ const Applications = () => {
       <ApplicationDetailModal
         application={selectedApp}
         onClose={() => setSelectedApp(null)}
+        onStatusChange={handleQuickStatusChange}
       />
 
       <ConfirmModal

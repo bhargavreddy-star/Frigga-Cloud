@@ -13,17 +13,9 @@ import {
 } from 'lucide-react';
 import { applicationsAPI, extractErrorMessage } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { formatDate } from '../utils/dateUtils';
 import StatusBadge from '../components/StatusBadge';
 import ConfirmModal from '../components/ConfirmModal';
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
 
 const ApplicationDetail = () => {
   const { id } = useParams();

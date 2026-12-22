@@ -1,15 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Eye, Pencil, Trash2, ExternalLink, MapPin, Calendar } from 'lucide-react';
 import StatusBadge from './StatusBadge';
-
-const formatDate = (dateStr) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
+import { formatDate } from '../utils/dateUtils';
 
 const ApplicationTable = ({ applications, onView, onDelete }) => {
   return (

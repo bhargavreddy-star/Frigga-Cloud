@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   X,
@@ -9,22 +10,44 @@ import {
   Pencil,
 } from 'lucide-react';
 import StatusBadge from './StatusBadge';
+import { APPLICATION_STATUSES, formatDate } from '../utils/dateUtils';
 
-const formatDate = (dateStr) => {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-};
+const ApplicationDetailModal = ({ application, onClose, onStatusChange }) => {
+  const [updatingStatus, setUpdatingStatus] = useState(false);
 
-const ApplicationDetailModal = ({ application, onClose }) => {
+  useEffect(() => {
+    if (!application) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [application, onClose]);
+
   if (!application) return null;
 
+  const handleQuickStatus = async (e) => {
+    const nextStatus = e.target.value;
+    if (!onStatusChange || nextStatus === application.status) return;
+    setUpdatingStatus(true);
+    try {
+      await onStatusChange(application._id, nextStatus);
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-      <div className="modal-card">
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-title"
+      onClick={onClose}
+    >
+      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h3 id="detail-title" className="card-title" style={{ fontSize: '1.1rem' }}>
@@ -118,6 +141,38 @@ const ApplicationDetailModal = ({ application, onClose }) => {
               {application.notes || 'No personal notes added.'}
             </div>
           </div>
+
+          {onStatusChange && (
+            <div
+              style={{
+                marginTop: 18,
+                paddingTop: 14,
+                borderTop: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <label htmlFor="quick-status-select" className="detail-item-label" style={{ marginBottom: 0 }}>
+                Quick Status Update
+              </label>
+              <select
+                id="quick-status-select"
+                className="filter-select"
+                value={application.status}
+                onChange={handleQuickStatus}
+                disabled={updatingStatus}
+              >
+                {APPLICATION_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="modal-footer">
